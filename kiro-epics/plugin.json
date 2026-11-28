@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "kiro-epics",
+  "version": "0.2.0",
+  "description": "Plan products, not just features: epics above your Kiro specs, every new spec starting from its epic, and GoodVibes to keep specs in step with the small changes you make while iterating.",
+  "author": {
+    "name": "twotaco"
+  },
+  "keywords": [
+    "epic",
+    "epics",
+    "story",
+    "stories",
+    "roadmap",
+    "product planning",
+    "new spec",
+    "spec",
+    "feature",
+    "new feature",
+    "build a feature",
+    "let's build",
+    "set up epics",
+    "requirements",
+    "spec drift",
+    "good vibes",
+    "sync spec"
+  ],
+  "homepage": "https://github.com/twotaco/epic-board/tree/main/kiro-epics",
+  "repository": "https://github.com/twotaco/epic-board",
+  "license": "Apache-2.0"
+}

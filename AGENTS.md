@@ -1,12 +1,12 @@
 # Agent guide
 
-Epic Board is a Kiro Crew app: a kanban of a project's specs and epics, read from its main branch, with a Start button that hands a story to a Crew conductor.
+This repository has two parts. Epic Board is a Kiro Crew app: a kanban of a project's specs and epics, read from its main branch, with a Start button that hands a story to a Crew conductor. `kiro-epics/` is the Kiro power that creates those epics and stories.
 
 Read these before planning or changing anything:
 
 - `docs/epics/`: the epics. Each spec in `.kiro/specs/` is a story in an epic.
 - `.kiro/specs/<story>/`: the requirements, design and tasks for each story. Build what the spec says. If the spec looks wrong, say so instead of quietly building something different.
-- `docs/spike/`: the spike that proved the approach on a real crew. It is a reference, not code to extend.
+- `kiro-epics/`: the power, its skills and its optional extras. The skills are a published copy: their source is the power in the Animates repository (`powers/kiro-epics/`, built from its `.kiro/skills/`), so a change to a skill is made there first and copied here.
 
 ## How to work
 

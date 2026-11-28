@@ -3,3 +3,4 @@ config.json
 __pycache__/
 *.pyc
 .kiro/specs/*/tasks.meta.json
+deploy*.sh
