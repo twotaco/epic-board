@@ -1958,12 +1958,19 @@ export function createBoard(React, env = {}) {
     // `projectId` tracks the project of the active effect run; old callbacks compare against it.
     const latest = useRef(null)
     if (latest.current === null) {
-      latest.current = { starts: new Set(), briefs: new Map(), sending: new Set(), timers: new Set(), poller: null, alive: false, projectId: null, finishes: new Set() }
+      latest.current = { starts: new Set(), briefs: new Map(), sending: new Set(), timers: new Set(), poller: null, alive: false, mounted: false, projectId: null, finishes: new Set() }
     }
     latest.current.chats = chats
     latest.current.api = api
     latest.current.hasPanel = hasPanel
     latest.current.projectWorktree = projects?.find((p) => p.id === currentId)?.worktree ?? true
+
+    // Whether the page is on screen. `alive` follows the chat poller, which only runs once a
+    // project is configured; first-time setup has to work before that, so it checks this instead.
+    useEffect(() => {
+      latest.current.mounted = true
+      return () => { latest.current.mounted = false }
+    }, [])
     const prevSetupOpen = useRef(false)
 
     // Read the Project_List once. No plan or chat poller starts until this ends.
@@ -2197,7 +2204,7 @@ export function createBoard(React, env = {}) {
           makeBackend(fetchFn).get('/setup', { signal: controller.signal }),
         ])
         clearTimer(timer)
-        if (!latest.current.alive) return
+        if (!latest.current.mounted) return
         if (foldersResult.status === 'fulfilled' && setupResult.status === 'fulfilled') {
           setupDispatch({ kind: 'setup-loaded', folders: readFolders(foldersResult.value, setupResult.value?.worktree_folder_ids) ?? [], setupInfo: setupResult.value })
         } else {
@@ -2206,7 +2213,7 @@ export function createBoard(React, env = {}) {
         }
       } catch (error) {
         clearTimer(timer)
-        if (latest.current.alive) setupDispatch({ kind: 'setup-load-failed', message: String(error?.message ?? error) })
+        if (latest.current.mounted) setupDispatch({ kind: 'setup-load-failed', message: String(error?.message ?? error) })
       }
     }
 
@@ -2223,7 +2230,7 @@ export function createBoard(React, env = {}) {
       setupDispatch({ kind: 'setup-saving' })
       try {
         await makeBackend(fetchFn).post('/setup', body)
-        if (!latest.current.alive) return
+        if (!latest.current.mounted) return
         setupDispatch({ kind: 'setup-close' })
         dispatch({ kind: 'reset' })
         chatsDispatch({ kind: 'reset' })
@@ -2231,11 +2238,11 @@ export function createBoard(React, env = {}) {
         setFilterKey('all')
         saveChoice(storage, 'all')
         const projectsList = await makeBackend(fetchFn).get('/projects')
-        if (!latest.current.alive) return
+        if (!latest.current.mounted) return
         const list = readProjects(projectsList)
         if (list !== null) projectsDispatch({ kind: 'projects-read', projects: list, savedId: loadProject(storage) })
       } catch (error) {
-        if (latest.current.alive) setupDispatch({ kind: 'setup-save-failed', message: String(error?.message ?? error) })
+        if (latest.current.mounted) setupDispatch({ kind: 'setup-save-failed', message: String(error?.message ?? error) })
       }
     }
 

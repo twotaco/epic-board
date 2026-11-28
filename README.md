@@ -29,6 +29,16 @@ You stay in charge: the board never merges, pushes or edits your plan, and it ne
 
 Epic Board reads specs from `.kiro/specs/` and epics from `docs/epics/`, the layout the [kiro-epics](kiro-epics/) power creates. With epics, cards are grouped under them, and stories that have no spec yet show as planned cards. A story whose epic line says `unplanned` sits in its own Unplanned column, set aside for later. A project without epics works too: every spec is a card under "No epic".
 
+## What a conductor is asked to do
+
+When you press **Start**, the board sends the conductor a brief built from the story. Besides the work itself, the brief asks the conductor to:
+
+- **Credit the work.** End each commit message with the trailer `Built-with: Kiro Crew, Epic Board (story: <story>)`, and end the pull request description with `Built with Kiro Crew, started from Epic Board · Story: <story> · <harness>, <model>`.
+- **Follow your project's rules.** The brief carries your `AGENTS.md` from main: in full when it's 3,000 characters or shorter, otherwise its headings, with an instruction to read the whole file first.
+- **Catch up before review.** Fetch and merge main into its branch before opening or updating the pull request.
+
+With worktrees on for a project (the default), each Start makes a Git worktree named `<repo>--epic-board-<id>` next to your clone, so stories can run at the same time without sharing files. **Finish session** removes it.
+
 ## Install
 
 On the machine that runs Kiro Crew:
@@ -47,7 +57,7 @@ On the machine that runs Kiro Crew:
 
 3. Enable **Epic Board** in Crew's App Store, and approve the permissions it asks for. It appears in the sidebar under Apps.
 
-Epic Board has a small Python backend, and Crew runs code from third-party apps only after you allow it. Turn on **Settings → Security → Third-party apps** first, or the app shows `app_execution_denied` instead of the board.
+Epic Board needs Kiro Crew 0.13.0 or later. It has a small Python backend, and Crew runs code from third-party apps only after you trust them: when you install or enable it from the App Store, the prompt lets you trust Epic Board alone. Without that trust, the app shows `app_execution_denied` instead of the board. (To trust every third-party app instead, turn on **Settings → Security → Third-party apps**.)
 
 ## Choose your projects
 

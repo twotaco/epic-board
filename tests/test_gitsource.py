@@ -372,3 +372,48 @@ class SafetyCheckTests(Repos):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GitIsolationTests(Repos):
+    """The board's own git calls run no program the repository's config names, and see no gateway secrets."""
+
+    def marker_script(self, name):
+        marker = os.path.join(self.root, name + ".ran")
+        script = os.path.join(self.root, name + ".sh")
+        with open(script, "w") as f:
+            f.write(f"#!/bin/sh\ntouch '{marker}'\nexit 0\n")
+        os.chmod(script, 0o755)
+        return script, marker
+
+    def test_post_checkout_hook_does_not_run_when_creating_a_worktree(self):
+        script, marker = self.marker_script("hook")
+        hooks = os.path.join(self.checkout, ".git", "hooks")
+        os.makedirs(hooks, exist_ok=True)
+        shutil.copy(script, os.path.join(hooks, "post-checkout"))
+        path = os.path.join(self.root, "wt")
+        ok, _ = gitsource.create_worktree(self.checkout, path, "main")
+        self.assertTrue(ok)
+        self.assertFalse(os.path.exists(marker), "post-checkout hook ran")
+
+    def test_fsmonitor_does_not_run_on_status(self):
+        script, marker = self.marker_script("fsmonitor")
+        git(self.checkout, "config", "core.fsmonitor", script)
+        gitsource.worktree_has_changes(self.checkout)
+        self.assertFalse(os.path.exists(marker), "fsmonitor ran")
+
+    def test_configured_hooks_are_disabled_by_name(self):
+        git(self.checkout, "config", "hook.audit.command", "touch /nonexistent")
+        git(self.checkout, "config", "hook.audit.event", "post-checkout")
+        args = gitsource.hook_disable_args(self.checkout)
+        self.assertEqual(args, ["-c", "hook.audit.enabled=false"])
+
+    def test_no_configured_hooks_means_no_extra_args(self):
+        self.assertEqual(gitsource.hook_disable_args(self.checkout), [])
+
+    def test_gateway_secrets_are_not_passed_to_git(self):
+        with mock.patch.dict(os.environ, {"KIROCREW_PROXY_SECRET": "s1", "KIROCREW_GATEWAY_ORIGIN_PROOF": "s2", "KEEP_ME": "k"}):
+            env = gitsource.git_env()
+        self.assertNotIn("KIROCREW_PROXY_SECRET", env)
+        self.assertNotIn("KIROCREW_GATEWAY_ORIGIN_PROOF", env)
+        self.assertEqual(env["KEEP_ME"], "k")
+        self.assertEqual(env["GIT_TERMINAL_PROMPT"], "0")

@@ -25,13 +25,50 @@ def trim(text):
     return text.strip()[:300]
 
 
+# The gateway gives the backend these to sign and prove its requests. Git has no use for them,
+# and a program named in a repository's config would see them, so git never gets them.
+_GATEWAY_SECRETS = ("KIROCREW_PROXY_SECRET", "KIROCREW_GATEWAY_ORIGIN_PROOF")
+
+# A repository's config can name programs for git to run: hooks, an fsmonitor. Conductor chats
+# the board starts can edit that config, so the board's own git calls turn those programs off.
+_NO_PROGRAMS = ("-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false")
+
+
+def git_env():
+    """The backend's environment without the gateway's secrets, and with no terminal prompts."""
+    env = {key: value for key, value in os.environ.items() if key not in _GATEWAY_SECRETS}
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    return env
+
+
+def hook_disable_args(repository):
+    """`-c hook.<name>.enabled=false` for each hook the repository's config names.
+
+    Git 2.54 and later also run hooks set as hook.<name>.command, which core.hooksPath does not stop.
+    """
+    ok, out, _ = _spawn(repository, ["config", "--get-regexp", r"^hook\."])
+    if not ok:
+        return []
+    names = []
+    for line in out.decode("utf-8", "replace").splitlines():
+        key = line.split(" ", 1)[0]
+        name = key[len("hook."):].rpartition(".")[0]
+        if name and name not in names:
+            names.append(name)
+    return [arg for name in names for arg in ("-c", f"hook.{name}.enabled=false")]
+
+
 def run_git(repository, *args):
-    """Run git without a shell. Return (ok, stdout bytes, error text). A timeout is a failure."""
-    env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+    """Run git without a shell, with no program from the repository's config and no gateway secrets.
+    Return (ok, stdout bytes, error text). A timeout is a failure."""
+    return _spawn(repository, [*_NO_PROGRAMS, *hook_disable_args(repository), *args])
+
+
+def _spawn(repository, args):
     try:
         child = subprocess.Popen(
             ["git", "-C", repository, *args], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE, env=env, start_new_session=True)
+            stderr=subprocess.PIPE, env=git_env(), start_new_session=True)
     except OSError as error:
         return False, b"", trim(str(error))
     try:

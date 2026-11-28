@@ -77,7 +77,9 @@ class AppJsonTests(unittest.TestCase):
         # set-up-projects, Requirement 1, criterion 1 (replaces start-a-story Requirement 1, criterion 3)
         permissions = self.app.get("permissions", {})
         self.assertIsInstance(permissions, dict)
-        self.assertEqual(permissions.get("api"), ["/api/chat", "/api/chat/slots", "/api/chat/folders"])
+        # "=/api/chat" is that one path; the other two stay prefixes. The "=" form needs Kiro Crew 0.13.0.
+        self.assertEqual(permissions.get("api"), ["=/api/chat", "/api/chat/slots", "/api/chat/folders"])
+        self.assertEqual(self.app.get("minKiroCrewVersion"), "0.13.0")
 
     def test_no_other_permission_is_declared(self):
         # work-in-the-chat, Requirements 1.7 and 1.8: none of these, so the board cannot approve or answer

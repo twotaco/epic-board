@@ -1,9 +1,9 @@
 {
   "name": "epic-board",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "displayName": "Epic Board",
   "description": "Your whole Kiro plan on one board. Every spec is a card under its epic, in Unplanned, Planned, In progress and Done. Click a card to hand the story to a Crew conductor, and steer it from the chat beside the board.",
-  "author": "twotaco",
+  "author": "Robert Willson",
   "license": "Apache-2.0",
   "tags": [
     "developer-tools",
@@ -43,11 +43,12 @@
   },
   "permissions": {
     "api": [
-      "/api/chat",
+      "=/api/chat",
       "/api/chat/slots",
       "/api/chat/folders"
     ]
   },
+  "minKiroCrewVersion": "0.13.0",
   "platform": {
     "os": [
       "macos",
