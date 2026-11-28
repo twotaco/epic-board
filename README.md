@@ -2,6 +2,18 @@
 
 Your whole Kiro plan on one board, and a crew to build it.
 
+This repository has two parts that work together:
+
+1. **[kiro-epics](kiro-epics/)**, a Kiro power that adds epics above your specs: plan a product area as one short page, break it into stories, and start every spec from its epic.
+2. **Epic Board**, a Kiro Crew app that shows those epics and stories as a board, and hands a story to a Crew conductor with one click.
+
+You can use the power on its own in Kiro. The board needs Kiro Crew.
+
+## Getting started
+
+1. **Plan with epics in Kiro.** Import the power (Powers panel → **Add Custom Power** → **Import power from GitHub**, with `https://github.com/twotaco/epic-board/tree/main/kiro-epics`). In your project, say **"set up epics in this project"**, then start a spec as usual. Kiro asks which epic it belongs to, talks a new epic through with you, writes it to `docs/epics/` and breaks it into stories. Details are in the [power's README](kiro-epics/README.md).
+2. **Build from the board in Crew.** [Install the app](#install), [choose your projects](#choose-your-projects), and press **Start** on a card.
+
 ![Epic Board in Kiro Crew](docs/images/board.png)
 
 Epic Board is a [Kiro Crew](https://github.com/kirodotdev/KiroCrew) app. Every spec in your project is a card, grouped under its epic, in Planned, In progress and Done. Click a card to start a Crew conductor on that story. It writes the spec, or builds every task group still to do, with a fresh reviewer worker checking each group, and opens one pull request. Its chat opens right beside the board, so you approve, answer and steer it without leaving the plan.
@@ -13,9 +25,9 @@ Epic Board is a [Kiro Crew](https://github.com/kirodotdev/KiroCrew) app. Every s
 
 You stay in charge: the board never merges, pushes or edits your plan, and it never approves or answers a chat for you. You do that in the chat beside it.
 
-## Works with the kiro-epics power
+## How the board reads your plan
 
-Epic Board reads specs from `.kiro/specs/` and epics from `docs/epics/`, the layout of the [kiro-epics](https://github.com/twotaco/dead-reckoning/tree/main/powers/kiro-epics) power. With epics, cards are grouped under them, and stories that have no spec yet show as planned cards. A story whose epic line says `unplanned` sits in its own Unplanned column, set aside for later. A project without epics works too: every spec is a card under "No epic".
+Epic Board reads specs from `.kiro/specs/` and epics from `docs/epics/`, the layout the [kiro-epics](kiro-epics/) power creates. With epics, cards are grouped under them, and stories that have no spec yet show as planned cards. A story whose epic line says `unplanned` sits in its own Unplanned column, set aside for later. A project without epics works too: every spec is a card under "No epic".
 
 ## Install
 
@@ -34,6 +46,8 @@ On the machine that runs Kiro Crew:
    ```
 
 3. Enable **Epic Board** in Crew's App Store, and approve the permissions it asks for. It appears in the sidebar under Apps.
+
+Epic Board has a small Python backend, and Crew runs code from third-party apps only after you allow it. Turn on **Settings → Security → Third-party apps** first, or the app shows `app_execution_denied` instead of the board.
 
 ## Choose your projects
 
@@ -77,7 +91,7 @@ kirocrew app update epic-board --source ~/epic-board
 
 ## Development
 
-The plan for this app lives in the app: the epic is [`docs/epics/epic-board.md`](docs/epics/epic-board.md) and each story's spec is in `.kiro/specs/`. Contributors and agents start with [`AGENTS.md`](AGENTS.md).
+The plan for this app lives in the app, written with the kiro-epics power: the epic is [`docs/epics/epic-board.md`](docs/epics/epic-board.md) and each story's spec is in `.kiro/specs/`. Contributors and agents start with [`AGENTS.md`](AGENTS.md).
 
 The backend uses the Python standard library only, and the page uses the host's React with no build step. Run the tests with:
 
