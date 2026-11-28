@@ -139,7 +139,7 @@ class RuntimeState:
 
 **New routes:**
 
-`GET .../setup` also returns `worktree_folder_ids`: the sorted ids of the worktree folders in every running project's chat records. `GET .../setup` — no signature required; runs no git; reads no file beyond what `RuntimeState` already holds:
+`GET .../setup` also returns `worktree_folder_ids`: the sorted ids of the worktree folders in every running project's chat records. `GET .../setup` — needs a valid gateway signature (Changed 29 November 2026, after the App Store review: every route but `GET …/health` needs a valid gateway signature, as the `chats` routes do; no secret answers 503 `proxy_secret_missing`, a missing or wrong signature 401 `unauthorized`.); runs no git; reads no file beyond what `RuntimeState` already holds:
 
 ```python
 # Returns:

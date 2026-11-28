@@ -168,13 +168,13 @@ class ServeTests(unittest.TestCase):
             running = [rp]
         else:
             running = []
-        state = server.RuntimeState(running, error, 'config', False, "/app/config.json", "/tmp/data", "")
+        state = server.RuntimeState(running, error, 'config', False, "/app/config.json", "/tmp/data", SECRET)
         httpd = server.make_server(0, state)
         self.addCleanup(httpd.server_close)
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         self.addCleanup(httpd.shutdown)
         try:
-            with urlopen(f"http://127.0.0.1:{httpd.server_port}{path}") as response:
+            with signed_get(httpd.server_port, path) as response:
                 return response.status, json.load(response)
         except HTTPError as failure:
             return failure.code, json.load(failure)
@@ -290,6 +290,17 @@ def sign(method, target, body=b"", secret=SECRET, stamp=NOW):
     return f"{stamp}:{mac}"
 
 
+def signed_get(port, path, secret=SECRET, stamp=None):
+    """A GET the way the gateway sends it: signed over the target. `stamp` defaults to the current
+    time; pass NOW for a server whose clock is fixed at NOW."""
+    import time
+    import urllib.request
+    stamp = int(time.time()) if stamp is None else stamp
+    request = urllib.request.Request(f"http://127.0.0.1:{port}{path}",
+                                      headers={"X-KiroCrew-Proxy": sign("GET", path, secret=secret, stamp=stamp)})
+    return urlopen(request)
+
+
 def fake_plan_body():
     return {"branch": "main", "groups": [
         {"epic": None, "cards": [{"name": "s", "status": "in progress",
@@ -385,7 +396,7 @@ class ProjectsRouteTests(unittest.TestCase):
 
     def get(self, httpd, path):
         try:
-            with urlopen(f"http://127.0.0.1:{httpd.server_port}{path}") as r:
+            with signed_get(httpd.server_port, path) as r:
                 return r.status, json.load(r)
         except HTTPError as e:
             return e.code, json.load(e)
@@ -405,11 +416,23 @@ class ProjectsRouteTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(body, [])
 
-    def test_no_signature_needed(self):
+    def test_unsigned_read_is_401(self):
         rp = _make_running("p", FakeHolder(), ChatStore(self.data, filename="chats-p.json"))
         httpd = self._make_server([rp])
-        status, body = self.get(httpd, "/projects")
-        self.assertEqual(status, 200)
+        for path in ("/projects", "/setup", "/plan"):
+            try:
+                with urlopen(f"http://127.0.0.1:{httpd.server_port}{path}") as r:
+                    status = r.status
+            except HTTPError as e:
+                status, body = e.code, json.load(e)
+                self.assertEqual(body["error"]["code"], "unauthorized")
+            self.assertEqual(status, 401, path)
+
+    def test_health_needs_no_signature(self):
+        rp = _make_running("p", FakeHolder(), ChatStore(self.data, filename="chats-p.json"))
+        httpd = self._make_server([rp])
+        with urlopen(f"http://127.0.0.1:{httpd.server_port}/health") as r:
+            self.assertEqual(r.status, 200)
 
     def test_post_to_projects_is_404(self):
         rp = _make_running("p", FakeHolder(), ChatStore(self.data, filename="chats-p.json"))
@@ -449,7 +472,7 @@ class MultiProjectTests(unittest.TestCase):
 
     def get(self, httpd, path):
         try:
-            with urlopen(f"http://127.0.0.1:{httpd.server_port}{path}") as r:
+            with signed_get(httpd.server_port, path) as r:
                 return r.status, json.load(r)
         except HTTPError as e:
             return e.code, json.load(e)
@@ -690,7 +713,7 @@ class SetupRouteTests(unittest.TestCase):
 
     def get(self, httpd, path):
         try:
-            with urlopen(f"http://127.0.0.1:{httpd.server_port}{path}") as r:
+            with signed_get(httpd.server_port, path, stamp=NOW) as r:
                 return r.status, json.load(r)
         except HTTPError as e:
             return e.code, json.load(e)
@@ -752,11 +775,25 @@ class SetupRouteTests(unittest.TestCase):
         self.assertEqual(body["source"], "unconfigured")
         self.assertEqual(body["projects"], [])
 
-    def test_get_setup_no_signature_needed(self):
+    def test_get_setup_needs_a_signature(self):
         state = self._make_state()
         httpd = self._make_server(state)
         status, _ = self.get(httpd, "/setup")
         self.assertEqual(status, 200)
+        try:
+            with urlopen(f"http://127.0.0.1:{httpd.server_port}/setup") as r:
+                status = r.status
+        except HTTPError as e:
+            status = e.code
+            e.close()
+        self.assertEqual(status, 401)
+
+    def test_get_setup_without_a_secret_is_503(self):
+        state = server.RuntimeState([], None, 'config', False, "/app/config.json", self.data, "", clock=lambda: NOW)
+        httpd = self._make_server(state)
+        status, body = self.get(httpd, "/setup")
+        self.assertEqual(status, 503)
+        self.assertEqual(body["error"]["code"], "proxy_secret_missing")
 
     # --- POST /setup ---
 
@@ -900,7 +937,8 @@ class SetupEndToEndTests(unittest.TestCase):
 
     def get(self, httpd, path, header=""):
         import urllib.request
-        headers = {"X-KiroCrew-Proxy": header} if header else {}
+        # Reads are signed the way the gateway signs them, unless the test passes its own header.
+        headers = {"X-KiroCrew-Proxy": header or sign("GET", path)}
         req = urllib.request.Request(f"http://127.0.0.1:{httpd.server_port}{path}", headers=headers)
         try:
             with urllib.request.urlopen(req) as r:
@@ -1213,7 +1251,7 @@ class WorktreeServerTests(unittest.TestCase):
         self.addCleanup(httpd.server_close)
         from urllib.error import HTTPError
         try:
-            with urlopen(f"http://127.0.0.1:{httpd.server_port}/projects") as r:
+            with signed_get(httpd.server_port, "/projects") as r:
                 body = json.load(r)
         except HTTPError as e:
             body = json.load(e)
@@ -1233,7 +1271,7 @@ class WorktreeServerTests(unittest.TestCase):
         self.addCleanup(httpd.server_close)
         from urllib.error import HTTPError
         try:
-            with urlopen(f"http://127.0.0.1:{httpd.server_port}/setup") as r:
+            with signed_get(httpd.server_port, "/setup") as r:
                 body = json.load(r)
         except HTTPError as e:
             body = json.load(e)

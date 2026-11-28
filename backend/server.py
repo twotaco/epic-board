@@ -436,6 +436,14 @@ def make_handler(state, router=None):
             path = urlparse(self.path).path
             if path.endswith("/health"):
                 return self._send(200, {"ok": True})
+            # Every route but /health needs the gateway's signature. The page's reads come
+            # through the gateway, which signs them, so this costs the page nothing.
+            if path.endswith(("/setup", "/projects", "/plan")):
+                if not state.secret:
+                    return self._send(*chat_refusal("proxy_secret_missing", "The app has no proxy secret."))
+                if not verify(self.headers.get("X-KiroCrew-Proxy", ""), method="GET",
+                              target=self.path, body=b"", secret=state.secret, now=state.clock()):
+                    return self._send(*chat_refusal("unauthorized", "The request is not signed by the gateway."))
             if path.endswith("/setup"):
                 return self._send(200, {
                     "source": state.source,
