@@ -6,7 +6,7 @@ Read these before planning or changing anything:
 
 - `docs/epics/`: the epics. Each spec in `.kiro/specs/` is a story in an epic.
 - `.kiro/specs/<story>/`: the requirements, design and tasks for each story. Build what the spec says. If the spec looks wrong, say so instead of quietly building something different.
-- `kiro-epics/`: the power, its skills and its optional extras. The skills are a published copy: their source is the power in the Animates repository (`powers/kiro-epics/`, built from its `.kiro/skills/`), so a change to a skill is made there first and copied here.
+- `kiro-epics/`: the power, its skills and its optional extras. It is complete here and needs nothing from another repository. Until Kiroween 2026 is judged, the same skills also live in the Animates repository (`powers/kiro-epics/`), where the hackathon submission shows them; keep the two copies the same. After judging, this repository is where the power is maintained.
 
 ## How to work
 

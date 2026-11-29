@@ -1,13 +1,20 @@
 # Epic Board
 
-Your whole Kiro plan on one board, and a crew to build it.
+Plan a whole product in Kiro, and run your crew like a product team.
+
+Kiro's specs are a great shape for one feature. Once a project grows past a handful of them, the big picture gets hard to see: which specs belong to which part of the product, what's half built, what comes next, and which agent is working on what. The plan ends up living in your head, and every piece of work starts with you opening a session by hand.
+
+Epic Board gives you the layer above specs that product teams already use, and one board to run it from:
+
+- **See your whole product at once.** Every story sits under its epic, in Unplanned, Planned, In progress and Done, read straight from `main`, so the board shows what you actually have.
+- **Go from idea to pull request with one click.** Press a card and a Crew conductor writes the story's spec, or builds it task group by task group with a fresh reviewer checking each one.
+- **Run several stories at once.** Each card can work in its own worktree, and shows the real state of its work: Needs you, Working, Stalled, Review with a link to the pull request, or Your turn.
+- **Stay the product manager.** Approve, answer and steer every story from the chat beside the board. You read specs and merge pull requests, and the crew builds.
 
 This repository has two parts that work together:
 
-1. **[kiro-epics](kiro-epics/)**, a Kiro power that adds epics above your specs: plan a product area as one short page, break it into stories, and start every spec from its epic.
-2. **Epic Board**, a Kiro Crew app that shows those epics and stories as a board, and hands a story to a Crew conductor with one click.
-
-You can use the power on its own in Kiro. The board needs Kiro Crew.
+1. **[kiro-epics](kiro-epics/)**, a Kiro power that adds epics above your specs: plan a product area as one short page, break it into stories, and start every spec from its epic. It works on its own in Kiro.
+2. **Epic Board**, a [Kiro Crew](https://github.com/kirodotdev/KiroCrew) app that shows those epics and stories as a board, and hands a story to a Crew conductor with one click.
 
 ## Getting started
 
@@ -16,12 +23,7 @@ You can use the power on its own in Kiro. The board needs Kiro Crew.
 
 ![Epic Board in Kiro Crew](docs/images/board.png)
 
-Epic Board is a [Kiro Crew](https://github.com/kirodotdev/KiroCrew) app. Every spec in your project is a card, grouped under its epic, in Planned, In progress and Done. Click a card to start a Crew conductor on that story. It writes the spec, or builds every task group still to do, with a fresh reviewer worker checking each group, and opens one pull request. Its chat opens right beside the board, so you approve, answer and steer it without leaving the plan.
-
-- **Start work from the plan.** One click hands a story to a conductor, with a brief built from the spec.
-- **See every story's state at a glance.** Needs you, Working, Stalled, Review #N with a link to the pull request, or Your turn. The state counts the conductor's workers too.
-- **The plan stays true.** Cards come from `main` only. A card moves to In progress when you start it, and to Done when its work lands on main. The board always shows what you actually have.
-- **Several projects on one board.** Switch between them from a dropdown, and filter any project by epic.
+Click a card to start a conductor on that story. It writes the spec, or builds every task group still to do, with a fresh reviewer worker checking each group, and opens one pull request. Its chat opens right beside the board. A card moves to In progress when you start it, and to Done when its work lands on main. With several projects, switch between them from a dropdown and filter any of them by epic.
 
 You stay in charge: the board never merges, pushes or edits your plan, and it never approves or answers a chat for you. You do that in the chat beside it.
 
