@@ -1,9 +1,9 @@
 {
   "name": "epic-board",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "displayName": "Epic Board",
   "description": "Plan a whole product in Kiro and run your crew like a product team. Every spec becomes a story under its epic on one board, so you can see what's done, what's in progress and what's next, and one click hands any story to a Crew conductor that writes the spec or builds and reviews it, up to a pull request. Comes with the kiro-epics power for planning epics and stories in Kiro.",
-  "author": "twotaco",
+  "author": "Robert Willson",
   "license": "Apache-2.0",
   "tags": [
     "developer-tools",
@@ -43,11 +43,12 @@
   },
   "permissions": {
     "api": [
-      "/api/chat",
+      "=/api/chat",
       "/api/chat/slots",
       "/api/chat/folders"
     ]
   },
+  "minKiroCrewVersion": "0.13.0",
   "platform": {
     "os": [
       "macos",

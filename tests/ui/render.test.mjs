@@ -1588,7 +1588,7 @@ test('the empty plan with EmptyState: title, subtitle and, when the page has one
   const kit = fakeKit()
   const view = planView(planBody({ groups: [] }))
   const [empty] = ofType(renderKit(view, kit), kit.EmptyState)
-  assert.deepEqual(propsOf(empty), { title: 'No specs or epics were found on main.', subtitle: 'Specs are read from .kiro/specs/ and epics from docs/epics/.' })
+  assert.deepEqual(propsOf(empty), { title: 'No specs or epics were found on main.', subtitle: 'Add specs to .kiro/specs/ and epics to docs/epics/, then push them to main. They show here within a minute. The kiro-epics power for Kiro helps you write them.' })
   const icon = { type: 'svg', props: {}, children: [] }
   const [withIcon] = ofType(renderKit({ ...view, icon }, kit), kit.EmptyState)
   assert.equal(withIcon.props.icon, icon)
@@ -1685,12 +1685,13 @@ test('the first-run notice: status, no alert, and "Set up projects" is primary w
   const [notice] = findAll(renderKit(view, kit), (node) => node.props.className === 'eb-notice')
   assert.equal(notice.props.role, 'status')
   assert.equal(textOf(notice.children[0]), 'Choose your projects')
-  const button = notice.children[1]
+  assert.match(textOf(notice.children[1]), /git clone of its project, with an origin remote/)
+  const button = notice.children[2]
   assert.equal(button.type, kit.Btn)
   assert.deepEqual(Object.keys(button.props).sort(), ['aria-expanded', 'aria-label', 'onClick', 'primary', 'type'])
   assert.deepEqual([button.props.primary, button.props['aria-label'], button.props['aria-expanded'], textOf(button)], [true, 'Set up projects', 'false', 'Set up projects'])
   assert.equal(rolesOf(renderKit(view, kit)).includes('alert'), false)
-  const plain = findAll(render(view), (node) => node.props.className === 'eb-notice')[0].children[1]
+  const plain = findAll(render(view), (node) => node.props.className === 'eb-notice')[0].children[2]
   assert.deepEqual([plain.type, plain.props.className, plain.props['aria-label']], ['button', 'eb-fb', 'Set up projects'])
 })
 

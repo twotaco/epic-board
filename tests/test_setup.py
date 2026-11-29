@@ -95,6 +95,13 @@ class ValidateSetupEntryTests(unittest.TestCase):
         os.makedirs(plain)
         self.assertIsNotNone(su.validate_setup_entry(self.valid(repository=plain), 0))
 
+    def test_missing_checkout_names_the_project_and_path_and_says_what_to_do(self):
+        missing = os.path.join(self.root, "gone")
+        msg = su.validate_setup_entry(self.valid(name="My Project", repository=missing), 0)
+        self.assertIn("My Project", msg)
+        self.assertIn(missing, msg)
+        self.assertIn("git clone", msg)
+
     def test_error_string_names_the_entry_number(self):
         msg = su.validate_setup_entry(self.valid(name=""), 2)
         self.assertIn("3", msg)  # 1-indexed

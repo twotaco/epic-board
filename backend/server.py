@@ -15,7 +15,7 @@ from urllib.parse import urlparse, parse_qs
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from chats import NAME_PATTERN, ChatError, ChatStore, MAX_CARD_ID_CHARS, build_brief, find_card, spec_folders  # noqa: E402
+from chats import NAME_PATTERN, ChatError, ChatStore, MAX_CARD_ID_CHARS, build_brief, find_card, known_worktree_folders, spec_folders  # noqa: E402
 from gitsource import open_snapshot, read_snapshot, worktree_path as gitsource_worktree_path, create_worktree, remove_worktree, main_branch, worktree_has_changes, worktree_has_unpushed  # noqa: E402
 from held import Holder  # noqa: E402
 from plan import build_plan  # noqa: E402
@@ -195,10 +195,11 @@ class RuntimeState:
             return old
 
 
-def worktree_folder_ids(running):
-    """The Crew folder ids of every Worktree_Folder in any running project's chat records.
-    shortcut: a project whose records cannot be read adds none, and a project no longer set up adds none; upgrade if its folders show."""
-    ids = set()
+def worktree_folder_ids(running, data_dir=None):
+    """The Crew folder ids of every Worktree_Folder: those in any running project's chat records, and
+    every one the board has made (remembered in the data dir), so a finished story's folder, or one
+    from a project that is not running, is never offered as a project."""
+    ids = set(known_worktree_folders(data_dir)) if data_dir else set()
     for rp in running:
         try:
             records = rp.chats.store.started() if rp.chats is not None else []
@@ -436,11 +437,19 @@ def make_handler(state, router=None):
             path = urlparse(self.path).path
             if path.endswith("/health"):
                 return self._send(200, {"ok": True})
+            # Every route but /health needs the gateway's signature. The page's reads come
+            # through the gateway, which signs them, so this costs the page nothing.
+            if path.endswith(("/setup", "/projects", "/plan")):
+                if not state.secret:
+                    return self._send(*chat_refusal("proxy_secret_missing", "The app has no proxy secret."))
+                if not verify(self.headers.get("X-KiroCrew-Proxy", ""), method="GET",
+                              target=self.path, body=b"", secret=state.secret, now=state.clock()):
+                    return self._send(*chat_refusal("unauthorized", "The request is not signed by the gateway."))
             if path.endswith("/setup"):
                 return self._send(200, {
                     "source": state.source,
                     "config_has_projects": state.config_has_projects,
-                    "worktree_folder_ids": worktree_folder_ids(running),
+                    "worktree_folder_ids": worktree_folder_ids(running, state.data_dir),
                     "projects": [{"id": rp.id, "name": rp.name,
                                   "folder_id": rp.settings.folder if rp.settings.folder else None,
                                   "worktree": rp.settings.worktree}

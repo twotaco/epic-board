@@ -34,7 +34,8 @@ def validate_setup_entry(entry, i):
         return f"Entry {i + 1}: repository must be a string."
     expanded = os.path.abspath(os.path.expanduser(repository.strip()))
     if not is_git_checkout(expanded):
-        return f"Entry {i + 1}: repository is not an existing git checkout."
+        return (f"Entry {i + 1}, {name.strip()}: {expanded} is not a git checkout. The board reads a project "
+                f"from a clone of its repository: run git clone there, or point the Crew folder at your clone.")
     if 'worktree' in entry and not isinstance(entry['worktree'], bool):
         return f"Entry {i + 1}: worktree must be a boolean."
     return None

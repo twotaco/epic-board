@@ -1150,6 +1150,17 @@ class WorktreeRecordTests(unittest.TestCase):
         updated = self.store.get_record(record["name"])
         self.assertEqual(updated["worktree_folder_id"], "folder-abc")
 
+    def test_worktree_folder_is_remembered_after_its_record_is_gone(self):
+        record = self.store.reserve("c#A")
+        self.store.mark_started(record["name"], "k", worktree_folder_id="folder-abc")
+        self.store.remove(record["name"])
+        self.assertIn("folder-abc", chats.known_worktree_folders(self.store.data_dir))
+
+    def test_known_worktree_folders_is_empty_without_a_file(self):
+        empty = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, empty, True)
+        self.assertEqual(chats.known_worktree_folders(empty), set())
+
     def test_mark_started_null_worktree_folder_id(self):
         record = self.store.reserve("c#A")
         self.store.mark_started(record["name"], "k")

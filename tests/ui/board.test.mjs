@@ -1251,6 +1251,43 @@ test('setup: unconfigured notice and Projects button when projects list is empty
   assert.equal(page.chatFetch.calls.length, 0, 'chat poller not started when unconfigured')
 })
 
+test('setup: on a fresh install, Set up projects loads the folders instead of staying on Loading…', async () => {
+  const page = mount()
+  await page.awaitProjects([])
+  assert.match(page.text(), /Choose your projects/)
+
+  click(page, 'Set up projects')
+  await flush()
+  assert.match(page.text(), /Loading/)
+
+  page.gateway.answer('/api/chat/folders', [{ id: 'f1', name: 'Alpha Folder', project_dir: '/home/x/proj' }])
+  page.chatFetch.answer(0, 200, { source: 'none', config_has_projects: false, projects: [] })
+  await flush()
+
+  assert.match(page.text(), /Alpha Folder/)
+  assert.ok(buttonNamed(page, 'Save'))
+})
+
+test('setup: a refused save shows the backend\'s reason, not just its status', async () => {
+  const page = mount()
+  await page.awaitProjects([])
+  click(page, 'Set up projects')
+  await flush()
+  page.gateway.answer('/api/chat/folders', [{ id: 'f1', name: 'Folder', project_dir: '/home/x' }])
+  page.chatFetch.answer(0, 200, { source: 'none', config_has_projects: false, projects: [] })
+  await flush()
+  findAll(page.tree(), (n) => n.type === 'input' && n.props.type === 'checkbox')[0]
+    .props.onChange({ target: { checked: true } })
+  await flush()
+  click(page, 'Save')
+  await flush()
+  const reason = 'Folder: /home/x is not a git checkout.'
+  page.chatFetch.answer(page.chatFetch.calls.length - 1, 400, { error: { code: 'invalid_request', message: reason } })
+  await flush()
+  assert.match(page.text(), /is not a git checkout/)
+  assert.doesNotMatch(page.text(), /Backend 400/)
+})
+
 test('setup: unconfigured state has no columns', async () => {
   const page = mount()
   await page.awaitProjects([])

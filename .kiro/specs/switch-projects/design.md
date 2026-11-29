@@ -97,7 +97,7 @@ At start, for each Project from `load_projects`: one `Holder(repository, ...)`, 
 | Request | Steps |
 |---|---|
 | `GET …/health` | `{ok: true}` |
-| `GET …/projects` | `[{id, name}]` for each Project, `[]` when none. No signature, no git |
+| `GET …/projects` | `[{id, name}]` for each Project, `[]` when none. Signed, like every route but `/health` (changed 29 November 2026, after the App Store review). No git |
 | `GET …/plan[?project=]` | resolve the Project (below), then `plan_response(project.holder, error, config_path)` as today |
 | `…/chats…[?project=]` | `ChatService.handle` of the resolved Project: secret, signature, then the route (below) |
 

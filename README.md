@@ -19,7 +19,7 @@ This repository has two parts that work together:
 ## Getting started
 
 1. **Plan with epics in Kiro.** Import the power (Powers panel → **Add Custom Power** → **Import power from GitHub**, with `https://github.com/twotaco/epic-board/tree/main/kiro-epics`). In your project, say **"set up epics in this project"**, then start a spec as usual. Kiro asks which epic it belongs to, talks a new epic through with you, writes it to `docs/epics/` and breaks it into stories. Details are in the [power's README](kiro-epics/README.md).
-2. **Build from the board in Crew.** [Install the app](#install), [choose your projects](#choose-your-projects), and press **Start** on a card.
+2. **Build from the board in Crew.** [Install the app](#install), [set up your first project](#set-up-your-first-project), and press **Start** on a card.
 
 ![Epic Board in Kiro Crew](docs/images/board.png)
 
@@ -31,33 +31,55 @@ You stay in charge: the board never merges, pushes or edits your plan, and it ne
 
 Epic Board reads specs from `.kiro/specs/` and epics from `docs/epics/`, the layout the [kiro-epics](kiro-epics/) power creates. With epics, cards are grouped under them, and stories that have no spec yet show as planned cards. A story whose epic line says `unplanned` sits in its own Unplanned column, set aside for later. A project without epics works too: every spec is a card under "No epic".
 
+## What a conductor is asked to do
+
+When you press **Start**, the board sends the conductor a brief built from the story. Besides the work itself, the brief asks the conductor to:
+
+- **Credit the work.** End each commit message with the trailer `Built-with: Kiro Crew, Epic Board (story: <story>)`, and end the pull request description with `Built with Kiro Crew, started from Epic Board · Story: <story> · <harness>, <model>`.
+- **Follow your project's rules.** The brief carries your `AGENTS.md` from main: in full when it's 3,000 characters or shorter, otherwise its headings, with an instruction to read the whole file first.
+- **Catch up before review.** Fetch and merge main into its branch before opening or updating the pull request.
+
+With worktrees on for a project (the default), each Start makes a Git worktree named `<repo>--epic-board-<id>` next to your clone, so stories can run at the same time without sharing files. **Finish session** removes it.
+
 ## Install
 
-On the machine that runs Kiro Crew:
+You need Kiro Crew 0.13.0 or later. Pick one way:
 
-1. Clone this repository:
+- **From Crew's App Store:** open **Discover**, find **Epic Board**, and install it.
+- **From GitHub:** on the machine that runs Crew, run
+
+  ```sh
+  kirocrew app install https://github.com/twotaco/epic-board --ref v0.2.1
+  ```
+
+- **From a local clone**, if you want to change the code: `git clone https://github.com/twotaco/epic-board.git ~/epic-board`, then `kirocrew app install ~/epic-board`.
+
+Then turn it on: open **Library**, press **Enable** on Epic Board, and choose **Trust this app and enable**. Epic Board has a small Python backend, and Crew runs code from a third-party app only once you trust it. The prompt trusts Epic Board alone; every other third-party app stays blocked. Epic Board appears in the sidebar under Apps.
+
+## Set up your first project
+
+The board shows one or more projects. For each one, it needs two things on the Crew machine: a clone of the project's repository, and a Crew folder that points at that clone.
+
+1. **Clone your project onto the Crew machine**, if it isn't there already:
 
    ```sh
-   git clone https://github.com/twotaco/epic-board.git ~/epic-board
+   git clone https://github.com/you/your-project.git ~/your-project
    ```
 
-2. Install it:
+   The clone needs an `origin` remote. The board reads your plan from `origin`'s main branch and checks it every minute, so push your specs and epics to see them on the board.
 
-   ```sh
-   kirocrew app install ~/epic-board
-   ```
+2. **Make a Crew folder for it.** In Crew's **Sessions** sidebar, choose **New folder…** and name it (for example "Your Project"). Set its **Project directory** to the clone's full path, such as `/home/you/your-project`; Crew needs a full path, not `~`. Conductors you start from the board are created in this folder, so they work in the right repository.
 
-3. Enable **Epic Board** in Crew's App Store, and approve the permissions it asks for. It appears in the sidebar under Apps.
+3. **Choose it on the board.** Open Epic Board and press **Set up projects** (or **Projects** once you have one). Tick your folder, give the project a name, and press **Save**. Leave **Start each story in its own worktree** on, so several stories can run at once.
 
-Epic Board has a small Python backend, and Crew runs code from third-party apps only after you allow it. Turn on **Settings → Security → Third-party apps** first, or the app shows `app_execution_denied` instead of the board.
+4. **Start a story.** Click a card, press **Start**, and the conductor's chat opens beside the board.
 
-## Choose your projects
+### If something isn't right
 
-Each project needs a clone of its repository on the Crew machine, with an `origin` remote, and a Crew folder whose project directory is that clone. Make the folder in Crew's Sessions view, grouped by folder. The board reads the plan from `origin`'s main branch and checks for changes every minute, and a conductor you start from a card is created in the project's folder, so it works in the right repository.
-
-Then open the board and press **Projects**. Tick the Crew folders you want on the board, give each project a name, and press **Save**. The board switches to them at once, and remembers them.
-
-On a fresh install the board shows "Choose your projects" and takes you to the same place.
+- **"… is not a git checkout"** when you save: the folder's project directory has no clone in it. Clone the repository there (step 1), or point the folder at your clone (step 2).
+- **`app_execution_denied`** instead of the board: the app isn't trusted yet. Enable it again from **Library** and choose **Trust this app and enable**.
+- **No cards, or old cards:** the board reads `origin`'s main branch, not your working copy. Push your specs (`.kiro/specs/`) and epics (`docs/epics/`).
+- **Start doesn't open a chat:** check that Crew is 0.13.0 or later (`kirocrew --version`).
 
 ## Configure with a file
 
