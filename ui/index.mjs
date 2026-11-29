@@ -996,6 +996,9 @@ body:has(.eb-filter [role='combobox'][aria-expanded='true']) [data-radix-popper-
 .eb-worktree-label { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; }
 .eb-worktree-label input { margin: 0; accent-color: var(--accent, currentColor); }
 .eb-setup-actions { display: flex; gap: 8px; margin-top: 12px; }
+.eb-hint { font-size: 13px; margin: 4px 0 12px 0; }
+.eb-steps { margin: 8px 0 0 0; padding-left: 20px; font-size: 13px; }
+.eb-steps li { margin: 4px 0; overflow-wrap: anywhere; }
 .eb-empty-column { margin: 0; padding: 6px; color: var(--muted, currentColor); }
 .eb-problems { margin-top: 16px; border: 1px solid var(--border, currentColor); border-radius: var(--radius-md, 0); padding: 8px 12px; }
 .eb-problems summary { cursor: pointer; }
@@ -1038,7 +1041,7 @@ body:has(.eb-filter [role='combobox'][aria-expanded='true']) [data-radix-popper-
 }
 `
 
-const EMPTY_PLAN_HINT = 'Specs are read from .kiro/specs/ and epics from docs/epics/.'
+const EMPTY_PLAN_HINT = 'Add specs to .kiro/specs/ and epics to docs/epics/, then push them to main. They show here within a minute. The kiro-epics power for Kiro helps you write them.'
 
 // ---- Projects: list, choice and query ----
 
@@ -1577,6 +1580,7 @@ function renderBody(h, view, actions, parts) {
     }
     return h('div', { className: 'eb-notice', role: 'status', key: 'unconfigured' },
       h('p', null, 'Choose your projects'),
+      h('p', { className: 'eb-hint' }, 'Pick the Crew folders of the projects to show here. Each folder needs a git clone of its project, with an origin remote: the board reads the plan from its main branch.'),
       parts.Btn
         ? h(parts.Btn, { ...setupProps, primary: true }, 'Set up projects')
         : h('button', { ...setupProps, className: 'eb-fb' }, 'Set up projects'))
@@ -1631,8 +1635,14 @@ export function renderSetupView(h, setupState, actions, kit = {}) {
   const folders = setupState.folders ?? []
   if (folders.length === 0) {
     return h('div', { className: 'eb-setup' },
-      h('p', null, 'No Crew folders have a project directory. Set a project directory in Crew first.'),
-      renderButton(h, Btn, { type: 'button', onClick: () => actions.closeSetup?.() }, 'Close'))
+      h('p', null, 'No Crew folder points at a project yet. To add one:'),
+      h('ol', { className: 'eb-steps', key: 'steps' },
+        h('li', null, 'Clone your project onto this machine, for example: git clone <your repository> ~/my-project'),
+        h('li', null, 'In Sessions, choose New folder…, then set its Project directory to the clone\'s full path, such as /home/you/my-project.'),
+        h('li', null, 'Come back here and press Check again.')),
+      h('div', { className: 'eb-setup-actions' },
+        renderButton(h, Btn, { type: 'button', onClick: () => actions.tryAgain?.() }, 'Check again'),
+        renderButton(h, Btn, { type: 'button', onClick: () => actions.closeSetup?.() }, 'Close')))
   }
 
   const isSaving = setupState.phase === 'saving'
@@ -1649,6 +1659,7 @@ export function renderSetupView(h, setupState, actions, kit = {}) {
     : null
 
   return h('div', { className: 'eb-setup' },
+    h('p', { className: 'eb-hint', key: 'intro' }, 'Tick each project to show on the board, and name it. Each folder must hold a git clone of its project, with an origin remote.'),
     configNotice,
     setupState.saveError ? h('p', { className: 'eb-notice eb-notice-error', role: 'status', key: 'save-error' }, setupState.saveError) : null,
     h('ul', { key: 'folders' }, folders.map((folder) => {
@@ -1681,7 +1692,7 @@ export function renderSetupView(h, setupState, actions, kit = {}) {
               checked: worktrees[folder.id] !== false,
               onChange: () => actions.worktreeFolder?.({ folderId: folder.id, value: worktrees[folder.id] === false }),
             }),
-            'Start each story in its own worktree')
+            'Start each story in its own worktree, so several stories can run at once')
           : null)
     })),
     h('div', { className: 'eb-setup-actions', key: 'actions' },

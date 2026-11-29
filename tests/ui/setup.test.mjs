@@ -237,13 +237,13 @@ test('renderSetupView: error phase shows fallback message when saveError is null
   assert.ok(allText(tree).includes('Could not load folder list'), 'shows fallback message')
 })
 
-test('renderSetupView: ready with no folders shows no-folders message and Close only', () => {
+test('renderSetupView: ready with no folders shows how to add one, with Check again and Close', () => {
   const state = { ...initialSetup, phase: 'ready', folders: [] }
   const tree = renderSetupView(h, state, {})
-  assert.ok(allText(tree).includes('No Crew folders have a project directory'), 'shows no-folders message')
+  assert.ok(allText(tree).includes('No Crew folder points at a project yet'), 'shows no-folders message')
+  assert.ok(allText(tree).includes('New folder…'), 'says how to make a folder')
   const btns = buttons(tree)
-  assert.equal(btns.length, 1)
-  assert.equal(btns[0].children[0], 'Close')
+  assert.deepEqual(btns.map((b) => b.children[0]), ['Check again', 'Close'])
 })
 
 test('renderSetupView: ready with two folders shows two checkboxes', () => {
@@ -408,11 +408,11 @@ test('Save is primary and not busy, Cancel is plain, both in one div.eb-setup-ac
   assert.deepEqual(buttons(plain).map((node) => [textOf(node), node.props.className]), [['Save', 'eb-fb'], ['Cancel', 'eb-fb']])
 })
 
-test('Try again and Close are plain in every phase, with a kit and without', () => {
+test('Try again, Check again and Close are plain in every phase, with a kit and without', () => {
   const phases = [
     [{ ...initialSetup, phase: 'opening' }, ['Close']],
     [{ ...initialSetup, phase: 'error', saveError: 'Oops' }, ['Try again', 'Close']],
-    [{ ...initialSetup, phase: 'ready', folders: [] }, ['Close']],
+    [{ ...initialSetup, phase: 'ready', folders: [] }, ['Check again', 'Close']],
   ]
   for (const [state, labels] of phases) {
     const withKit = pressables(renderSetupView(h, state, {}, KIT))
