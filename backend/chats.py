@@ -273,6 +273,38 @@ def _check_records(path, data):
     return data["chats"]
 
 
+WORKTREE_FOLDERS_FILE = "worktree-folders.json"
+_worktree_folders_lock = threading.Lock()
+
+
+def known_worktree_folders(data_dir):
+    """Every Crew folder id the board has made for a worktree, kept after its chat record is gone.
+    The Projects view hides these, so a finished story's folder is never offered as a project. Never raises."""
+    try:
+        with open(os.path.join(data_dir, WORKTREE_FOLDERS_FILE), encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return set()
+    return {item for item in data if isinstance(item, str)} if isinstance(data, list) else set()
+
+
+def remember_worktree_folder(data_dir, folder_id):
+    """Add a worktree folder id to the remembered list. A failure to write is not an error for the Start."""
+    with _worktree_folders_lock:
+        known = known_worktree_folders(data_dir)
+        if folder_id in known:
+            return
+        known.add(folder_id)
+        path = os.path.join(data_dir, WORKTREE_FOLDERS_FILE)
+        try:
+            tmp = path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(sorted(known), f)
+            os.replace(tmp, path)
+        except OSError:
+            pass
+
+
 class ChatStore:
     """The records of a chats file. One lock serializes every call; each call reads the file afresh."""
 
@@ -354,6 +386,7 @@ class ChatStore:
                 record["key"], record["state"] = key, "started"
                 if worktree_folder_id is not None:
                     record["worktree_folder_id"] = worktree_folder_id
+                    remember_worktree_folder(self.data_dir, worktree_folder_id)
                 records = [r for r in records if not (r["card_id"] == record["card_id"] and r["state"] == "finished")]
                 self._save(records)
                 return dict(record)

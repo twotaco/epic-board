@@ -1466,3 +1466,17 @@ class FinishServerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class KnownWorktreeFolderTests(unittest.TestCase):
+    """GET /setup lists every worktree folder the board has made, even when no running project has its record."""
+
+    def test_remembered_folders_are_listed_without_running_projects(self):
+        data = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, data, True)
+        import chats
+        store = chats.ChatStore(data, filename="chats-x.json")
+        record = store.reserve("e.md#A")
+        store.mark_started(record["name"], "k", worktree_folder_id="wt-1")
+        self.assertEqual(server.worktree_folder_ids([], data), ["wt-1"])
+

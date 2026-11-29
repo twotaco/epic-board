@@ -1852,7 +1852,11 @@ export function makeBackend(fetchFn, projectId = null) {
     } catch {
       data = null
     }
-    if (!response.ok) throw Object.assign(new Error(`Backend ${response.status}`), { status: response.status, error: data?.error ?? null })
+    if (!response.ok) {
+      // Show the backend's own reason when it gives one; the status alone tells a person nothing.
+      const reason = typeof data?.error?.message === 'string' && data.error.message.trim() ? data.error.message.trim() : `Backend ${response.status}`
+      throw Object.assign(new Error(reason), { status: response.status, error: data?.error ?? null })
+    }
     return data
   }
   return {
