@@ -2,7 +2,7 @@
   "name": "epic-board",
   "version": "0.2.0",
   "displayName": "Epic Board",
-  "description": "Your whole Kiro plan on one board. Every spec is a card under its epic, in Unplanned, Planned, In progress and Done. Click a card to hand the story to a Crew conductor, and steer it from the chat beside the board.",
+  "description": "Plan a whole product in Kiro and run your crew like a product team. Every spec becomes a story under its epic on one board, so you can see what's done, what's in progress and what's next, and one click hands any story to a Crew conductor that writes the spec or builds and reviews it, up to a pull request. Comes with the kiro-epics power for planning epics and stories in Kiro.",
   "author": "twotaco",
   "license": "Apache-2.0",
   "tags": [
@@ -13,10 +13,10 @@
     "orchestration"
   ],
   "highlights": [
-    "Start a story from the plan: one click hands it to a conductor with a brief built from the spec and its epic",
-    "See each story's real state: Needs you, Working, Stalled, Review with a link to the pull request, or Your turn",
-    "The plan stays true: cards come from main, and move to Done when their work lands",
-    "Several projects on one board, each filtered by epic",
+    "See your whole product at once: every spec is a story under its epic, in Unplanned, Planned, In progress and Done",
+    "Go from idea to pull request with one click: a conductor writes the spec or builds it, with a fresh reviewer for each task group",
+    "Run several stories at once, each in its own worktree, with the real state of its work on the card",
+    "Stay the product manager: approve, answer and steer every story from the chat beside the board",
     "Comes with the kiro-epics power, to plan epics and stories in Kiro"
   ],
   "iconPath": "assets/icon.png",
