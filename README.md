@@ -72,7 +72,7 @@ The board shows one or more projects. For each one, it needs two things on the C
 
 3. **Choose it on the board.** Open Epic Board and press **Set up projects** (or **Projects** once you have one). Tick your folder, give the project a name, and press **Save**. Leave **Start each story in its own worktree** on, so several stories can run at once.
 
-4. **Start a story.** Click a card, press **Start**, and the conductor's chat opens beside the board.
+4. **Start a story.** Click a card, press **Start**, and the conductor's chat opens beside the board. Drag the line between them to make the chat wider or narrower (or focus it and use the arrow keys); the board remembers the width, and a double-click resets it.
 
 ### If something isn't right
 

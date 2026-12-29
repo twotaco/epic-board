@@ -62,7 +62,8 @@ class AppJsonTests(unittest.TestCase):
         self.assertEqual(backend["entryPoint"], "backend/server.py")
         self.assertEqual(backend["type"], "python")
         self.assertEqual(backend["healthCheck"], "/health")
-        self.assertEqual(backend["routes"], "/api/apps/epic-board")
+        # Crew ignores "routes" for an app with its own process, and the app catalog's check refuses it.
+        self.assertNotIn("routes", backend)
 
     def test_one_page_at_the_app_route(self):
         ui = self.app["ui"]

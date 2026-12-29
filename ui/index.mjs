@@ -1027,16 +1027,20 @@ body:has(.eb-filter [role='combobox'][aria-expanded='true']) [data-radix-popper-
 .eb-panel-body { flex: 1 1 0; min-height: 0; }
 .eb-shell[data-panel='open'] .eb-panel { position: absolute; inset: 0; }
 .eb-shell[data-panel='open'] .eb-root { visibility: hidden; }
+.eb-resize { display: none; flex: 0 0 6px; margin-right: -6px; position: relative; z-index: 2; cursor: col-resize; touch-action: none; }
+.eb-resize:hover, .eb-resize:focus-visible { background: var(--border, currentColor); }
 @container eb-shell (min-width: 1000px) {
   .eb-shell[data-panel='open'] .eb-split { display: flex; }
   .eb-shell[data-panel='open'] .eb-root { visibility: visible; flex: 1 1 0; min-width: 0; }
-  .eb-shell[data-panel='open'] .eb-panel { position: static; flex: 0 0 clamp(380px, 40%, 640px); border-left: 1px solid var(--border, currentColor); }
+  .eb-shell[data-panel='open'] .eb-panel { position: static; flex: 0 0 var(--eb-panel-width, clamp(380px, 40%, 640px)); max-width: calc(100% - 326px); border-left: 1px solid var(--border, currentColor); }
+  .eb-shell[data-panel='open'] .eb-resize { display: block; }
 }
 @supports not (container-type: inline-size) {
   @media (min-width: 1000px) {
     .eb-shell[data-panel='open'] .eb-split { display: flex; }
     .eb-shell[data-panel='open'] .eb-root { visibility: visible; flex: 1 1 0; min-width: 0; }
-    .eb-shell[data-panel='open'] .eb-panel { position: static; flex: 0 0 clamp(380px, 40%, 640px); border-left: 1px solid var(--border, currentColor); }
+    .eb-shell[data-panel='open'] .eb-panel { position: static; flex: 0 0 var(--eb-panel-width, clamp(380px, 40%, 640px)); max-width: calc(100% - 326px); border-left: 1px solid var(--border, currentColor); }
+    .eb-shell[data-panel='open'] .eb-resize { display: block; }
   }
 }
 `
@@ -1742,11 +1746,68 @@ export function renderPanel(h, panel, content, actions = {}, kit = {}) {
     h('div', { className: 'eb-panel-body' }, content))
 }
 
+// The chat beside the board can be resized by dragging the separator between them, or with the
+// arrow keys on it. The width is remembered per browser; double-clicking the separator forgets it.
+export const PANEL_WIDTH_STORAGE_KEY = 'epic-board.panel-width'
+export const PANEL_MIN_WIDTH = 380
+export const BOARD_MIN_WIDTH = 320
+const PANEL_MAX_SAVED_WIDTH = 4000
+export const PANEL_KEY_STEP = 24
+
+// A width the chat may have in a shell of this width: at least its minimum, and never so wide
+// that the board gets less than its minimum.
+export function clampPanelWidth(width, shellWidth) {
+  const most = Math.max(PANEL_MIN_WIDTH, shellWidth - BOARD_MIN_WIDTH)
+  return Math.round(Math.min(Math.max(width, PANEL_MIN_WIDTH), most))
+}
+
+// The remembered width, or null for the default. Anything unusable is null.
+export function loadPanelWidth(storage) {
+  try {
+    const value = storage?.getItem(PANEL_WIDTH_STORAGE_KEY)
+    if (typeof value !== 'string' || !/^\d+$/.test(value)) return null
+    const width = Number(value)
+    return width >= PANEL_MIN_WIDTH && width <= PANEL_MAX_SAVED_WIDTH ? width : null
+  } catch {
+    return null
+  }
+}
+
+// Remember a width, or forget it with null. False when the storage refuses.
+export function savePanelWidth(storage, width) {
+  try {
+    if (width === null) storage.removeItem(PANEL_WIDTH_STORAGE_KEY)
+    else storage.setItem(PANEL_WIDTH_STORAGE_KEY, String(width))
+    return true
+  } catch {
+    return false
+  }
+}
+
 // The page: the board, and beside or over it the Panel's tree (null when no chat is open). The board
-// keeps its place in the tree either way, so it stays mounted.
-export function renderShell(h, board, panelTree) {
-  return h('div', { className: 'eb-shell', 'data-panel': panelTree ? 'open' : 'closed' },
-    h('div', { className: 'eb-split' }, board, panelTree))
+// keeps its place in the tree either way, so it stays mounted. With `resize`, an open panel gets a
+// separator to resize it, and the chosen width (`resize.width`, null for the default).
+export function renderShell(h, board, panelTree, resize = null) {
+  const sized = panelTree && resize && resize.width !== null
+  const shellProps = { className: 'eb-shell', 'data-panel': panelTree ? 'open' : 'closed' }
+  if (sized) shellProps.style = { '--eb-panel-width': `${resize.width}px` }
+  const handle = panelTree && resize
+    ? h('div', {
+      className: 'eb-resize',
+      role: 'separator',
+      'aria-orientation': 'vertical',
+      'aria-label': 'Resize the chat',
+      'aria-valuenow': resize.width ?? undefined,
+      'aria-valuemin': PANEL_MIN_WIDTH,
+      tabIndex: 0,
+      title: 'Drag to resize the chat. Double-click to reset.',
+      onPointerDown: resize.onPointerDown,
+      onKeyDown: resize.onKeyDown,
+      onDoubleClick: resize.onReset,
+    })
+    : null
+  return h('div', shellProps,
+    h('div', { className: 'eb-split' }, board, handle, panelTree))
 }
 
 const PLAN_URL = '/apps/epic-board/api/plan'
@@ -1962,6 +2023,7 @@ export function createBoard(React, env = {}) {
     const Select = env.Select !== undefined ? env.Select : (kit.Select ?? null)
     const [filterKey, setFilterKey] = useState(() => loadChoice(storage))
     const [folds, setFolds] = useState(() => loadFolds(storage))
+    const [panelWidth, setPanelWidth] = useState(() => loadPanelWidth(storage))
     const ChatPanel = env.ChatPanel ?? hostChatPanel()
     const hasPanel = isChatPanel(ChatPanel)
     const Kanban = hostIcon()
@@ -2450,7 +2512,52 @@ export function createBoard(React, env = {}) {
     } else {
       panelTree = null
     }
-    return renderShell(h, board, panelTree)
+    // Resizing the chat. The separator sits just before the panel in the split, so the split's
+    // right edge minus the pointer is the new width.
+    const resize = {
+      width: panelWidth,
+      onPointerDown: (event) => {
+        if (event.button !== undefined && event.button !== 0) return
+        const handle = event.currentTarget
+        const split = handle.parentElement
+        if (!split) return
+        event.preventDefault()
+        handle.setPointerCapture?.(event.pointerId)
+        let chosen = panelWidth
+        const move = (e) => {
+          const box = split.getBoundingClientRect()
+          chosen = clampPanelWidth(box.right - e.clientX, box.width)
+          setPanelWidth(chosen)
+        }
+        const up = () => {
+          handle.removeEventListener('pointermove', move)
+          handle.removeEventListener('pointerup', up)
+          handle.removeEventListener('pointercancel', up)
+          if (chosen !== null) savePanelWidth(storage, chosen)
+        }
+        handle.addEventListener('pointermove', move)
+        handle.addEventListener('pointerup', up)
+        handle.addEventListener('pointercancel', up)
+      },
+      onKeyDown: (event) => {
+        const step = event.key === 'ArrowLeft' ? PANEL_KEY_STEP : event.key === 'ArrowRight' ? -PANEL_KEY_STEP : 0
+        if (step === 0) return
+        const handle = event.currentTarget
+        const split = handle.parentElement
+        const panel = handle.nextElementSibling
+        if (!split || !panel) return
+        event.preventDefault()
+        const current = panelWidth ?? panel.getBoundingClientRect().width
+        const next = clampPanelWidth(current + step, split.getBoundingClientRect().width)
+        setPanelWidth(next)
+        savePanelWidth(storage, next)
+      },
+      onReset: () => {
+        setPanelWidth(null)
+        savePanelWidth(storage, null)
+      },
+    }
+    return renderShell(h, board, panelTree, resize)
   }
 }
 
