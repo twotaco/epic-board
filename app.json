@@ -38,8 +38,7 @@
     "entryPoint": "backend/server.py",
     "type": "python",
     "port": "auto",
-    "healthCheck": "/health",
-    "routes": "/api/apps/epic-board"
+    "healthCheck": "/health"
   },
   "permissions": {
     "api": [

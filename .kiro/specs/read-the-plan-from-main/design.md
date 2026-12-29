@@ -156,7 +156,7 @@ The groups are the epics in file-name order, with an epic that has no stories as
 | Field | Value |
 |---|---|
 | `name`, `displayName` | `epic-board`, `Epic Board` |
-| `backend` | `entryPoint: backend/server.py`, `type: python`, `port: auto`, `healthCheck: /health`, `routes: /api/apps/epic-board` |
+| `backend` | `entryPoint: backend/server.py`, `type: python`, `port: auto`, `healthCheck: /health`. No `routes`: Kiro Crew ignores it for an app with its own process, and the app catalog refuses it |
 | `ui` | `entry: index.mjs`, one page at `/apps/epic-board`, icon `Kanban` |
 | `platform.os` | `macos`, `linux` |
 | `permissions.api` | none. The page calls the app's own backend without an entry, as the spike's page did. The chat entries are added by the story that starts a story |
@@ -248,5 +248,5 @@ The groups are the epics in file-name order, with an epic that has no stories as
 ## Decisions
 
 - **Configuration.** Kiro Crew has no settings mechanism for a separate-process backend, so the repository comes from `EPIC_BOARD_REPOSITORY` first and `config.json` in the app's own folder second. `config.json` holds `{"repository": "<path>"}` and is not committed. Both sources are read in `load_repository()`, so the mechanism can change without touching anything else.
-- **Route paths and page.** Copied from the spike, which worked: the manifest declares `routes: /api/apps/epic-board`, the page fetches `/apps/epic-board/api/plan`, and the backend matches on the end of the path. The placeholder page stays. The app declares no permission for its own backend.
+- **Route paths and page.** Copied from the spike, which worked, except that the manifest no longer declares `routes` (removed in 0.2.2): Kiro Crew serves the backend at `/apps/epic-board/api/` without it. The page fetches `/apps/epic-board/api/plan`, and the backend matches on the end of the path. The placeholder page stays. The app declares no permission for its own backend.
 - **Platforms.** macOS and Linux only. The timeout and prompt handling use POSIX process groups, and the crew runs on Linux.
